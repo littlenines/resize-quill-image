@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.17] - 29-11-2026
+### Updated
+- Vite v8.4.0 project build
+- Publish workflow now runs on Node 26 (was Node 24)
+
+---
+
 ## [1.0.16] - 12-10-2026
 ### Fixed
 - Images can no longer be resized in read-only mode (`readOnly: true` or `quill.disable()`). Before, the resize showed on screen, but Quill didn't record it until the next edit after re-enabling
