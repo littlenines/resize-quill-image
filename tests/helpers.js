@@ -53,9 +53,9 @@ export async function createEditor({ readOnly = false, paragraphs = 0, options =
     tooltip: () => overlayChildren().find((el) => el.textContent.includes('Shift for vertical')),
 
     click: (image = img) => image.dispatchEvent(new MouseEvent('click', { bubbles: true })),
-    pressHandle: () =>
-      editor.bottomRightHandle()?.dispatchEvent(
-        new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }),
+    pressHandle: ({ handle = editor.bottomRightHandle(), button = 0 } = {}) =>
+      handle?.dispatchEvent(
+        new MouseEvent('mousedown', { bubbles: true, cancelable: true, button, clientX: 0, clientY: 0 }),
       ),
     moveMouse: (clientX, clientY = 0, modifiers = {}) =>
       document.dispatchEvent(new MouseEvent('mousemove', { clientX, clientY, ...modifiers })),

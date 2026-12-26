@@ -1,7 +1,12 @@
 export class OverlayManager {
+  /**
+   * @param {HTMLElement} parent
+   * @param {import('../index.d.ts').CSSStyles} styles
+   */
   constructor(parent, styles) {
     this.parent = parent;
     this.styles = styles;
+    /** @type {any} */
     this.overlay = null;
   }
 
@@ -18,6 +23,7 @@ export class OverlayManager {
     }
   }
 
+  /** @param {HTMLImageElement} img */
   reposition(img) {
     if (!this.overlay) return;
 

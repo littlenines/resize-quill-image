@@ -1,6 +1,11 @@
 import { DEFAULT_OPTIONS } from "../constants";
 
 export class DisplaySizeManager {
+  /**
+   * @param {HTMLElement} overlay
+   * @param {HTMLImageElement} img
+   * @param {import('../index.d.ts').CSSStyles} displaySizeStyles
+   */
   constructor(overlay, img, displaySizeStyles) {
     this.overlay = overlay;
     this.img = img;
@@ -43,8 +48,6 @@ export class DisplaySizeManager {
     if (this.display) {
       this.display.remove();
       this.display = null;
-      this.overlay = null;
-      this.img = null;
     }
   }
 }

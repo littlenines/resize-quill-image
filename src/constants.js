@@ -1,6 +1,9 @@
 const COLOR_PRIMARY = "#AED2FF";
 const COLOR_BORDER = "#687EFF";
-const COLOR_TEXT = "#fff";
+const COLOR_TEXT = "#1a1a1a";
+const COLOR_OUTLINE_DARK = "#1a1a1a";
+const COLOR_OUTLINE_LIGHT = "#fff";
+const HIGH_CONTRAST_OUTLINE = "1px solid transparent";
 
 export const DEFAULT_OPTIONS = {
   minWidth: 16,
@@ -18,7 +21,8 @@ export const DEFAULT_OPTIONS = {
   overlayStyles: {
     position: "absolute",
     boxSizing: "border-box",
-    border: "1px dashed #777",
+    border: `1px dashed ${COLOR_OUTLINE_DARK}`,
+    boxShadow: `inset 0 0 0 1px ${COLOR_OUTLINE_LIGHT}`,
     zIndex: 8,
   },
 
@@ -36,6 +40,7 @@ export const DEFAULT_OPTIONS = {
     color: COLOR_TEXT,
     padding: "2px 4px",
     borderRadius: "4px",
+    outline: HIGH_CONTRAST_OUTLINE,
     userSelect: "none",
     pointerEvents: "none",
   },
@@ -56,6 +61,7 @@ export const DEFAULT_OPTIONS = {
       background: COLOR_PRIMARY,
       color: COLOR_TEXT,
       borderRadius: "50%",
+      outline: HIGH_CONTRAST_OUTLINE,
       textAlign: "center",
       lineHeight: "20px",
       fontSize: "14px",
@@ -69,6 +75,7 @@ export const DEFAULT_OPTIONS = {
       color: COLOR_TEXT,
       padding: "6px 8px",
       borderRadius: "4px",
+      outline: HIGH_CONTRAST_OUTLINE,
       display: "none",
       pointerEvents: 'none',
       fontSize: "12px",

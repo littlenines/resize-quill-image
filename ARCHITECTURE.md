@@ -28,8 +28,8 @@ src/
 This is what Quill sees. It extends Quill's `Module` class and gets instantiated automatically when you add `imageResize` to the modules config.
 
 The constructor does three things:
-1. Merges your options with the defaults. Each style sub-object (`handleStyles`, `overlayStyles`, `displaySizeStyles`) is merged independently, so passing `handleStyles: { backgroundColor: 'red' }` keeps all the other handle defaults instead of wiping them out.
-2. Injects a `<style>` tag into `<head>` with a `.no-selection::selection` rule. This is how we suppress the blue text highlight when an image is selected — you can't do `::selection` with inline styles, it has to be a real stylesheet.
+1. Merges your options with the defaults. Each style sub-object (`handleStyles`, `overlayStyles`, `displaySizeStyles`) is merged independently, so passing `handleStyles: { backgroundColor: 'red' }` keeps all the other handle defaults instead of wiping them out. Options set to `undefined` are dropped first, so they use the default too. A custom border in `overlayStyles` also turns off the default light inner line (`boxShadow`).
+2. Injects a `<style>` tag into `<head>` with a `.no-selection::selection` rule. This is how we suppress the blue text highlight when an image is selected — you can't do `::selection` with inline styles, it has to be a real stylesheet. A second rule sets `forced-color-adjust: none` on images while one is selected: high-contrast modes force the highlight back on, which would tint the image. A third rule gives the handles the system `Highlight` color and a `Canvas` edge in those modes, because they would otherwise be painted in the page background color. The badge, help icon and tooltip need no rule: their transparent `outline` becomes visible there.
 3. Creates a `ResizeUIController` and wires up three event listeners.
 
 The three events it listens to:
@@ -70,7 +70,7 @@ The controller creates `OverlayManager` and `DragController` once, on constructi
 
 ## `OverlayManager.js` — the dashed border
 
-Creates a single `<div>` with `position: absolute` that sits on top of the selected image.
+Creates a single `<div>` with `position: absolute` that sits on top of the selected image. Its default outline is two-tone, dark dashes with a light line just inside, so one of the two is visible on any image.
 
 The tricky part is `reposition()`. We can't just use `img.offsetTop` because that's relative to the image's own offset parent, which might not be the same element our overlay is positioned against. Instead we use `getBoundingClientRect()` on both the image and the overlay's `offsetParent` (falling back to the container if `offsetParent` is null). This gives us viewport-relative coordinates for both, and subtracting them gives the correct pixel offset. We also add `scrollLeft`/`scrollTop` to compensate for any scroll inside the editor container.
 
@@ -92,20 +92,24 @@ This is where the actual resizing happens. When a handle is pressed, `startDragg
 
 Every move event fires `handleDrag()`, which calculates how far the cursor moved and applies one of four resize modes:
 
-- **Default** — proportional resize. Uses whichever axis moved more and maintains the aspect ratio.
+- **Default** — proportional resize. Follows whichever axis moved more, or the sum when one grows the image and the other shrinks it, and maintains the aspect ratio. It stops when either side reaches its minimum, so the ratio holds there too.
 - **Ctrl held** — free resize. Width and height change independently.
 - **Shift held** — height only.
 - **Alt held** — width only.
 
 After updating the image dimensions, it calls `reposition()` on the overlay and `update()` on the badge and tooltip so everything stays in sync visually.
 
-One detail: at the end of each frame, `startX/Y/Width/Height` are updated to the current values. This means deltas are incremental (frame-to-frame), not cumulative from the drag start. This avoids drift and makes the resize feel direct.
+`setDirection()` checks which side of the image the pressed handle is on, so that dragging away from the image always makes it bigger. It uses the edge the handle is attached to (`left`, `right`, `top` or `bottom`), which works even when the image is smaller than the handle. Custom handles positioned with percentages are measured on screen instead.
+
+One detail: every frame calculates the new size from where the drag started (`startX/Y/Width/Height`), not from the previous frame. Image sizes are whole pixels, so building on the previous frame would add up its rounding and slowly distort the image. The start values only change when a modifier key is pressed or released mid-drag: `restartFromCurrentSize()` then makes the new mode carry on from the current size.
 
 `handleMouseup()` removes the global listeners and clears state. A window `blur` also ends the drag, in case the mouse release never arrives, for example when you alt-tab mid-drag.
 
 **Batching.** Every width/height change on the `<img>` is a change Quill's observer sees, and Quill treats each one as a separate edit. Left alone, one resize would rebuild Quill's copy of the whole document on every frame and create several undo steps. So `startDragging()` calls `quill.scroll.batchStart()` and the end of the drag calls `batchEnd()`. The image still resizes live, but Quill processes the whole resize as one edit: one rebuild, one `text-change`, one undo step. Two details matter:
 - The batch must always be closed, or Quill stops processing edits. That's why mouse release, touch end/cancel, window blur and `destroy()` all call `endBatch()`.
 - Before `batchEnd()`, `endBatch()` adds any changes the observer hasn't delivered yet (`scroll.observer.takeRecords()`) to the batch. Otherwise `batchEnd()` consumes them without recording an edit, and the screen and Quill's model end up showing different sizes.
+
+**Mouse buttons.** Only the left button starts a drag. The other buttons still get `preventDefault()`, so pressing a handle doesn't drop the selection and close the UI.
 
 **Read-only.** `startDragging()` does nothing when `quill.isEnabled()` is false. Quill ignores user changes made directly to the page while disabled, so a resize would show on screen but never reach Quill's model. It would then be saved silently with the next edit once the editor is re-enabled.
 
@@ -208,11 +212,17 @@ return () => {
 
 | File | Covers |
 |---|---|
-| `selection.test.js` | Showing and hiding the UI, the selection check, switching images, cursor moves not rebuilding the document |
-| `resize-modes.test.js` | Default, Ctrl, Shift and Alt resizing, min size, touch, releasing the mouse |
+| `selection.test.js` | Showing the UI, the selection check, switching images, cursor moves not rebuilding the document |
+| `deselection.test.js` | Hiding the UI when the selection moves away or the image is deleted |
+| `resize-modes.test.js` | Default, Ctrl, Shift and Alt resizing, changing keys during a drag |
+| `resize-minimum-size.test.js` | `minWidth` / `minHeight`, keeping the aspect ratio there |
+| `resize-accuracy.test.js` | Same size at any drag speed, no jumps |
+| `resize-handles.test.js` | Every handle grows the image when dragged outward, also on tiny images |
+| `resize-input.test.js` | Touch, mouse buttons, releasing the mouse |
 | `resize-history.test.js` | One resize = one edit and one undo step, drags that end early (blur, destroy, touch cancel) |
 | `overlay.test.js` | Handles and cursors, overlay position, size badge, help tooltip |
-| `options.test.js` | Every option, including style merging and custom `positions` |
+| `options.test.js` | Turning features off, custom class and `positions`, `undefined` options |
+| `options-styles.test.js` | Merging style options with the defaults, the default outline |
 | `read-only.test.js` | No resizing when the editor is disabled |
 | `destroy.test.js` | Cleanup, and calling `destroy()` twice |
 | `module.test.js` | The injected CSS, the constructor error, `show()` / `hide()` |

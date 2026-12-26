@@ -5,11 +5,23 @@ import { createEditor, destroyEditors } from './helpers.js';
 
 afterEach(destroyEditors);
 
+const injectedStyles = () => [...document.head.querySelectorAll('style')].map((style) => style.textContent);
+
 describe('the module', () => {
   it('adds the stylesheet that hides the selection highlight', () => {
-    const styles = [...document.head.querySelectorAll('style')].map((style) => style.textContent);
+    expect(injectedStyles().some((css) => css.includes('.no-selection::selection'))).toBe(true);
+  });
 
-    expect(styles.some((css) => css.includes('.no-selection::selection'))).toBe(true);
+  it('keeps high-contrast modes from tinting the selected image', () => {
+    expect(injectedStyles().some((css) => css.includes('.no-selection img { forced-color-adjust: none; }'))).toBe(true);
+  });
+
+  it('gives the handles a visible color in high-contrast modes', async () => {
+    const editor = await createEditor();
+    editor.click();
+
+    expect(injectedStyles().some((css) => /\.ql-image-resize-handle \{\s*background-color: Highlight/.test(css))).toBe(true);
+    expect(editor.handles().every((handle) => handle.classList.contains('ql-image-resize-handle'))).toBe(true);
   });
 
   it('throws a clear error when the editor is not in the page', () => {

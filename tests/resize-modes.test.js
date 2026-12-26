@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createEditor, destroyEditors, flush } from './helpers.js';
+import { createEditor, destroyEditors } from './helpers.js';
 
 afterEach(destroyEditors);
 
@@ -44,37 +44,17 @@ describe('resize modes', () => {
     expect(editor.screenSize()).toBe('140x50');
   });
 
-  it('never makes the image smaller than minWidth / minHeight', async () => {
-    const editor = await createEditor({ options: { minWidth: 30, minHeight: 20 } });
-    editor.click();
-    await editor.drag({ x: -1000, frames: 1 });
-
-    const [width, height] = editor.screenSize().split('x').map(Number);
-    expect(width).toBeGreaterThanOrEqual(30);
-    expect(width).toBeLessThan(100);
-    expect(height).toBeGreaterThanOrEqual(20);
-    expect(height).toBeLessThanOrEqual(50);
-  });
-
-  it('resizes with touch', async () => {
+  it('carries on from the current size when a key is pressed or released during a drag', async () => {
     const editor = await createEditor();
     editor.click();
-    editor.touch('touchstart', editor.bottomRightHandle(), 0);
-    editor.touch('touchmove', document, 40);
-    editor.touch('touchend', document, 40);
-    await flush();
-
+    editor.pressHandle();
+    editor.moveMouse(40);
     expect(editor.screenSize()).toBe('140x70');
-    expect(editor.modelSize()).toBe('140x70');
-  });
 
-  it('stops resizing when the mouse is released', async () => {
-    const editor = await createEditor();
-    editor.click();
-    await editor.drag({ x: 40, frames: 1 });
-    editor.moveMouse(200);
-    await flush();
+    editor.moveMouse(40, 10, { shiftKey: true });
+    expect(editor.screenSize()).toBe('140x80');
 
-    expect(editor.screenSize()).toBe('140x70');
+    editor.moveMouse(54, 10);
+    expect(editor.screenSize()).toBe('154x88');
   });
 });

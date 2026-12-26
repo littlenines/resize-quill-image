@@ -1,6 +1,7 @@
 import { DEFAULT_OPTIONS } from "../constants";
 
 export class TooltipInfoManager {
+  /** @param {HTMLElement} overlay */
   constructor(overlay) {
     this.overlay = overlay;
     this.icon = null;
@@ -72,6 +73,5 @@ export class TooltipInfoManager {
       this.tooltip.remove();
       this.tooltip = null;
     }
-    this.overlay = null;
   }
 }
