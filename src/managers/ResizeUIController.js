@@ -16,7 +16,7 @@ export class ResizeUIController {
     this._showing = false;
 
     /** @type {OverlayManager | null} */
-    this.overlayManager = new OverlayManager(parent, options.overlayStyles);
+    this.overlayManager = new OverlayManager(parent, options.overlayStyles, quill.root);
     /** @type {DragController | null} */
     this.dragController = new DragController(
       options.minWidth,
@@ -26,6 +26,9 @@ export class ResizeUIController {
       null,
       quill,
     );
+
+    this.root = quill.root;
+    this.resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => this.reposition());
 
     this.handleMousedown = this.handleMousedown.bind(this);
   }
@@ -48,7 +51,8 @@ export class ResizeUIController {
       this.handleMousedown,
     );
     this.handleManager.createHandles();
-    this.overlayManager?.reposition(this.img);
+    this.reposition();
+    this.resizeObserver?.observe(this.root);
 
     if (this.options.displaySize) {
       this.displaySizeManager = new DisplaySizeManager(
@@ -72,6 +76,7 @@ export class ResizeUIController {
   }
 
   hide() {
+    this.resizeObserver?.disconnect();
     this.dragController?.setDisplaySizeManager(null);
     this.dragController?.setTooltipInfoManager(null);
 
@@ -90,8 +95,12 @@ export class ResizeUIController {
     this.img = null;
   }
 
+  reposition() {
+    if (this.img) this.overlayManager?.reposition(this.img);
+  }
+
   update() {
-    this.overlayManager?.reposition(this.img);
+    this.reposition();
     if (this.displaySizeManager) this.displaySizeManager.update();
     if (this.tooltipInfoManager) this.tooltipInfoManager.update();
   }

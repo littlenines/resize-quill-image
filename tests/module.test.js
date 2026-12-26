@@ -10,6 +10,7 @@ const injectedStyles = () => [...document.head.querySelectorAll('style')].map((s
 describe('the module', () => {
   it('adds the stylesheet that hides the selection highlight', () => {
     expect(injectedStyles().some((css) => css.includes('.no-selection::selection'))).toBe(true);
+    expect(injectedStyles().some((css) => css.includes('.no-selection img::selection'))).toBe(true);
   });
 
   it('keeps high-contrast modes from tinting the selected image', () => {
