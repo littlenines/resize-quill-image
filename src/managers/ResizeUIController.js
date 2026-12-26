@@ -5,6 +5,11 @@ import { DisplaySizeManager } from "./DisplaySizeManager.js";
 import { TooltipInfoManager } from "./TooltipInfoManager.js";
 
 export class ResizeUIController {
+  /**
+   * @param {HTMLElement} parent
+   * @param {Required<import('../index.d.ts').ImageResizeOptions>} options
+   * @param {import('quill').default} quill
+   */
   constructor(parent, options, quill) {
     this.options = options;
     this.img = null;
@@ -25,6 +30,7 @@ export class ResizeUIController {
     this.handleMousedown = this.handleMousedown.bind(this);
   }
 
+  /** @param {HTMLImageElement} img */
   show(img) {
     if (this.img === img) return;
     if (!img || !(img instanceof HTMLImageElement)) return;
@@ -70,6 +76,7 @@ export class ResizeUIController {
     this.dragController?.setTooltipInfoManager(null);
 
     if (this.handleManager) this.handleManager.removeHandles();
+    this.handleManager = null;
     this.overlayManager?.remove();
 
     if (this.displaySizeManager) this.displaySizeManager.remove();
@@ -89,6 +96,7 @@ export class ResizeUIController {
     if (this.tooltipInfoManager) this.tooltipInfoManager.update();
   }
 
+  /** @param {MouseEvent | TouchEvent} evt */
   handleMousedown(evt) {
     if (!(evt.target instanceof HTMLElement)) return;
     this.dragController?.startDragging(evt, this.img, evt.target);

@@ -6,13 +6,47 @@ const injectCSS = () => {
     if (typeof document === 'undefined') return;
 
     const style = document.createElement('style');
-    style.textContent = '.no-selection::selection { background: transparent !important; }';
+
+    style.textContent = `
+        .no-selection::selection { background: transparent !important; }
+        .no-selection img { forced-color-adjust: none; }
+        @media (forced-colors: active) {
+            .ql-image-resize-handle {
+                background-color: Highlight !important;
+                border: 2px solid Canvas !important;
+            }
+        }
+    `;
     document.head.appendChild(style);
 };
 
 injectCSS();
 
+/** @param {Record<string, any>} [options] */
+const definedOnly = (options) => {
+    const defined = { ...options };
+    Object.keys(defined).forEach((key) => {
+        if (defined[key] === undefined) delete defined[key];
+    });
+    return defined;
+};
+
+/** @param {import('./index.d.ts').CSSStyles} [styles] */
+const mergeOverlayStyles = (styles) => {
+    const custom = definedOnly(styles);
+    const hasCustomBorder = Object.keys(custom).some((key) => /^border(?!.*Radius)/.test(key));
+    return {
+        ...DEFAULT_OPTIONS.overlayStyles,
+        ...(hasCustomBorder ? { boxShadow: 'none' } : {}),
+        ...custom,
+    };
+};
+
 export default class ImageResize extends Module {
+    /**
+     * @param {import('quill').default} quill
+     * @param {import('./index.d.ts').ImageResizeOptions} [options]
+     */
     constructor(quill, options = {}) {
         super(quill, options);
         this.quill = quill;
@@ -21,13 +55,13 @@ export default class ImageResize extends Module {
             displaySize: true,
             styleSelection: true,
             ...DEFAULT_OPTIONS,
-            ...options,
-            overlayStyles: { ...DEFAULT_OPTIONS.overlayStyles, ...options.overlayStyles },
-            handleStyles: { ...DEFAULT_OPTIONS.handleStyles, ...options.handleStyles },
-            displaySizeStyles: { ...DEFAULT_OPTIONS.displaySizeStyles, ...options.displaySizeStyles },
+            ...definedOnly(options),
+            overlayStyles: mergeOverlayStyles(options.overlayStyles),
+            handleStyles: { ...DEFAULT_OPTIONS.handleStyles, ...definedOnly(options.handleStyles) },
+            displaySizeStyles: { ...DEFAULT_OPTIONS.displaySizeStyles, ...definedOnly(options.displaySizeStyles) },
         };
 
-        const rootParent = this.quill.root.parentNode;
+        const rootParent = /** @type {HTMLElement | null} */ (this.quill.root.parentNode);
         if (!rootParent) throw new Error('ImageResize: quill.root has no parentNode');
 
         /** @type {ResizeUIController | null} */
@@ -55,11 +89,12 @@ export default class ImageResize extends Module {
         this.quill.off("text-change", this.handleTextChange);
     }
 
+    /** @param {MouseEvent} evt */
     handleClick(evt) {
         if (!this.quill.isEnabled()) return this.deselect();
 
         if (evt.target instanceof HTMLImageElement) {
-            const blot = this.quill.constructor.find(evt.target);
+            const blot = /** @type {any} */ (this.quill.constructor).find(evt.target);
             if (blot) {
                 this.quill.setSelection(blot.offset(this.quill.scroll), blot.length(), 'silent');
                 this.show(evt.target);
@@ -68,12 +103,13 @@ export default class ImageResize extends Module {
         }
     }
 
+    /** @param {import('quill').Range | null} range */
     handleSelectionChange(range) {
         if (!range) return this.hide();
         if (!this.quill.isEnabled()) return this.deselect();
 
         const [blot] = range.length === 1
-            ? this.quill.scroll.descendant(this.quill.constructor.import('formats/image'), range.index)
+            ? this.quill.scroll.descendant(/** @type {any} */ (this.quill.constructor).import('formats/image'), range.index)
             : [null];
 
         if (blot && blot.domNode instanceof HTMLImageElement) {
@@ -105,6 +141,7 @@ export default class ImageResize extends Module {
         if (this.options.styleSelection) this.quill.root.classList.toggle(this.options.noSelectionClass, false);
     }
 
+    /** @param {HTMLImageElement} img */
     show(img) {
         this.uiController?.show(img);
     }
@@ -125,6 +162,6 @@ export default class ImageResize extends Module {
         this.enableTextSelection();
         this.uiController?.destroy();
         this.uiController = null;
-        this.quill = null;
+        this.quill = /** @type {any} */ (null);
     }
 }

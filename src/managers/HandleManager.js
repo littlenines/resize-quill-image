@@ -1,17 +1,24 @@
 export class HandleManager {
+  /**
+   * @param {HTMLElement} overlay
+   * @param {import('../index.d.ts').HandlePosition[]} positions
+   * @param {import('../index.d.ts').CSSStyles} handleStyles
+   * @param {(evt: MouseEvent | TouchEvent) => void} mousedownCallback
+   */
   constructor(overlay, positions, handleStyles, mousedownCallback) {
     this.overlay = overlay;
     this.positions = positions;
     this.handleStyles = handleStyles;
     this.mousedownCallback = mousedownCallback;
+    /** @type {HTMLElement[]} */
     this.boxes = [];
   }
 
   createHandles() {
     this.positions.forEach((pos) => {
       const box = document.createElement("div");
+      box.className = "ql-image-resize-handle";
       Object.assign(box.style, this.handleStyles, pos);
-      box.style.clipPath = pos.clipPath;
 
       const isDiagonalNWSE = (pos.top !== undefined && pos.left !== undefined) || (pos.bottom !== undefined && pos.right !== undefined);
       
@@ -35,9 +42,5 @@ export class HandleManager {
     });
 
     this.boxes = [];
-    this.overlay = null;
-    this.positions = null;
-    this.handleStyles = null;
-    this.mousedownCallback = null;
   }
 }

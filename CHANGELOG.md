@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Fixed
+- Dragging a handle no longer distorts the image. Rounding errors used to add up on every mouse move, so slow drags stretched or squashed it
+- Shrinking an image to the minimum size and dragging it back out no longer turns it into a square. Proportional resizing now stops when either side reaches its minimum
+- Dragging any handle away from the image now makes it bigger. The left handles used to shrink it, and so did the top handles when dragged up
+- Right-clicking or middle-clicking a handle no longer starts a resize
+- Options set to `undefined`, including single styles such as `handleStyles: { width: undefined }`, now use their defaults. Before, `positions: undefined` crashed and `minWidth: undefined` resized the image to 0×0
+- The selected image is no longer tinted by the selection highlight in high-contrast modes (Windows contrast themes / `forced-colors`)
+- In high-contrast modes the handles use the system highlight color, and the badge, help icon and tooltip have an outline. Before, they blended into dark or transparent images
+
+### Changed
+- Badge, help icon and tooltip text is now dark (`#1a1a1a`) instead of white, for readable contrast on the light blue background. If you set only a dark `backgroundColor` in `displaySizeStyles`, set `color` too
+- The default overlay outline now has dark dashes and a light inner line, so it stays visible on any image. A custom border in `overlayStyles` replaces both
+
+---
+
 ## [1.0.17] - 29-11-2026
 ### Updated
 - Vite v8.4.0 project build

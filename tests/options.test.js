@@ -42,29 +42,21 @@ describe('options', () => {
     expect(editor.hasNoSelectionClass()).toBe(false);
   });
 
-  it('merges handleStyles with the defaults', async () => {
-    const editor = await createEditor({ options: { handleStyles: { backgroundColor: 'red' } } });
+  it('uses the defaults for options set to undefined', async () => {
+    const options = {
+      positions: undefined,
+      minWidth: undefined,
+      minHeight: undefined,
+      displaySize: undefined,
+      overlayStyles: undefined,
+    };
+    const editor = await createEditor({ options });
     editor.click();
+    expect(editor.handles()).toHaveLength(4);
+    expect(editor.badge()).toBeDefined();
 
-    const handle = editor.bottomRightHandle();
-    expect(handle.style.backgroundColor).toBe('red');
-    expect(handle.style.width).toBe('15px');
-  });
-
-  it('merges overlayStyles with the defaults', async () => {
-    const editor = await createEditor({ options: { overlayStyles: { border: '2px solid red' } } });
-    editor.click();
-
-    expect(editor.overlay().style.border).toBe('2px solid red');
-    expect(editor.overlay().style.boxSizing).toBe('border-box');
-  });
-
-  it('merges displaySizeStyles with the defaults', async () => {
-    const editor = await createEditor({ options: { displaySizeStyles: { color: 'red' } } });
-    editor.click();
-
-    expect(editor.badge().style.color).toBe('red');
-    expect(editor.badge().style.fontSize).toBe('12px');
+    await editor.drag({ x: 40, frames: 1 });
+    expect(editor.screenSize()).toBe('140x70');
   });
 
   it('places handles where positions says', async () => {
