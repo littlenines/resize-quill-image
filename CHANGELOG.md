@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.1.0] - 26-12-2026
 ### Fixed
 - The handles and border now stay on the image when you scroll an editor with a fixed height, and are cut off at the edge of the text area. The `min-height` / `max-height` / `overflow` CSS from the README is no longer needed for this, but still works
 - The mouse wheel now scrolls a fixed-height editor when the pointer is over the selected image
