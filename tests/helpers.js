@@ -44,7 +44,8 @@ export async function createEditor({ readOnly = false, paragraphs = 0, options =
       return `${op.attributes?.width}x${op.attributes?.height}`;
     },
 
-    overlays: () => [...host.children].filter((el) => el !== quill.root && el.style.position === 'absolute'),
+    frame: () => [...host.children].find((el) => el !== quill.root && el.style.position === 'absolute'),
+    overlays: () => [...(editor.frame()?.children ?? [])],
     overlay: () => editor.overlays()[0] ?? null,
     handles: () => overlayChildren().filter((el) => el.style.cursor.endsWith('-resize')),
     bottomRightHandle: () => editor.handles()[3],

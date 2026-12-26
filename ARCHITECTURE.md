@@ -29,20 +29,22 @@ This is what Quill sees. It extends Quill's `Module` class and gets instantiated
 
 The constructor does three things:
 1. Merges your options with the defaults. Each style sub-object (`handleStyles`, `overlayStyles`, `displaySizeStyles`) is merged independently, so passing `handleStyles: { backgroundColor: 'red' }` keeps all the other handle defaults instead of wiping them out. Options set to `undefined` are dropped first, so they use the default too. A custom border in `overlayStyles` also turns off the default light inner line (`boxShadow`).
-2. Injects a `<style>` tag into `<head>` with a `.no-selection::selection` rule. This is how we suppress the blue text highlight when an image is selected — you can't do `::selection` with inline styles, it has to be a real stylesheet. A second rule sets `forced-color-adjust: none` on images while one is selected: high-contrast modes force the highlight back on, which would tint the image. A third rule gives the handles the system `Highlight` color and a `Canvas` edge in those modes, because they would otherwise be painted in the page background color. The badge, help icon and tooltip need no rule: their transparent `outline` becomes visible there.
-3. Creates a `ResizeUIController` and wires up three event listeners.
+2. Injects a `<style>` tag into `<head>` with a `.no-selection::selection` rule. This is how we suppress the blue text highlight when an image is selected — you can't do `::selection` with inline styles, it has to be a real stylesheet. The same rule also targets `.no-selection img::selection`, because Firefox tints the image unless it is set on the image itself. A second rule sets `forced-color-adjust: none` on images while one is selected: high-contrast modes force the highlight back on, which would tint the image. A third rule gives the handles the system `Highlight` color and a `Canvas` edge in those modes, because they would otherwise be painted in the page background color. The badge, help icon and tooltip need no rule: their transparent `outline` becomes visible there.
+3. Creates a `ResizeUIController` and wires up five event listeners.
 
-The three events it listens to:
+The five events it listens to:
 
+- **`mousedown` on `quill.root`** — add the `no-selection` class as soon as an image is pressed. Firefox selects the image right then, so waiting for the click would flash it blue. Pressing anywhere else removes a leftover class, for example after the image was dragged instead of clicked.
 - **`click` on `quill.root`** — if you clicked an `<img>`, show the resize UI.
 - **Quill `selection-change`** — handles keyboard navigation and programmatic selection. If the selection is exactly one image (`range.length === 1`), show the UI; otherwise hide it. A collapsed cursor just before an image doesn't count, even though Quill finds the image at that index.
 - **Quill `text-change`** — if content changes while an image is active (e.g. someone pastes text), we check if that image still exists in the editor. If it was deleted, hide the UI. If it's still there, reposition the overlay in case the layout shifted.
+- **`scroll` on `quill.root`** — reposition the overlay. It listens in the capture phase because `scroll` doesn't bubble, so elements that scroll inside the text area are covered too.
 
 In read-only mode (`readOnly: true` or `quill.disable()`), the click and `selection-change` handlers hide the UI instead of showing it. `DragController` also refuses to start a drag, which covers an image that was already selected when the editor was disabled. Quill has no event for `disable()`.
 
 While an image is selected, the `no-selection` class (`noSelectionClass`) is on `quill.root`; it comes off again when the selection moves away. `enableTextSelection()` / `disableTextSelection()` use `classList.toggle(name, force)` rather than `add()` / `remove()` on purpose. `add()` and `remove()` always rewrite the `class` attribute, even when nothing changes. Quill watches `quill.root` for attribute changes and treats each one as an edit, rebuilding its copy of the whole document. `selection-change` fires on every cursor move, so that made typing and navigation slow in large documents. `toggle()` with a force argument doesn't touch the attribute when the class is already in the right state.
 
-`destroy()` is the cleanup method. It removes all three listeners, removes the `no-selection` class, calls `uiController.destroy()`, and nulls its own references so nothing gets held in memory. You need to call this yourself when unmounting — see the Lifecycle section at the bottom.
+`destroy()` is the cleanup method. It removes all five listeners, removes the `no-selection` class, calls `uiController.destroy()`, and nulls its own references so nothing gets held in memory. You need to call this yourself when unmounting — see the Lifecycle section at the bottom.
 
 ---
 
@@ -64,15 +66,22 @@ The controller creates `OverlayManager` and `DragController` once, on constructi
 
 **`hide()`** — tears everything down. Removes handles, removes the overlay, removes the badge and tooltip, clears references. After this runs the DOM is clean.
 
+**`reposition()`** — moves the overlay back onto the image. Called when the text area scrolls, and by a `ResizeObserver` when it changes size, for example when the window is resized. The observer only runs while an image is selected. Without it, the frame would keep its old size and could stretch the page.
+
 **`update()`** — repositions the overlay and refreshes the badge/tooltip without fully rebuilding. Called when the editor content changes but the selected image is still there.
 
 ---
 
 ## `OverlayManager.js` — the dashed border
 
-Creates a single `<div>` with `position: absolute` that sits on top of the selected image. Its default outline is two-tone, dark dashes with a light line just inside, so one of the two is visible on any image.
+Creates two `<div>`s with `position: absolute`: an invisible frame that covers the visible text area, and inside it the overlay, which sits on top of the selected image. The overlay's default outline is two-tone, dark dashes with a light line just inside, so one of the two is visible on any image. The frame has `pointer-events: none`, so clicks and scrolling go through to the text; the overlay turns them back on for itself. It also has `aria-hidden`, because everything in it only works with a mouse or touch, and screen readers would otherwise read "300 × 200" and "?" as stray text.
 
-The tricky part is `reposition()`. We can't just use `img.offsetTop` because that's relative to the image's own offset parent, which might not be the same element our overlay is positioned against. Instead we use `getBoundingClientRect()` on both the image and the overlay's `offsetParent` (falling back to the container if `offsetParent` is null). This gives us viewport-relative coordinates for both, and subtracting them gives the correct pixel offset. We also add `scrollLeft`/`scrollTop` to compensate for any scroll inside the editor container.
+The tricky part is `reposition()`. We can't just use `img.offsetTop` because that's relative to the image's own offset parent, which might not be the same element our overlay is positioned against. Instead we use `getBoundingClientRect()`, which gives viewport-relative coordinates for everything. The frame is placed against its `offsetParent` (falling back to the container if that is null), including `scrollLeft`/`scrollTop` for any scroll inside the container. The overlay is placed against the text area, which is where the frame is.
+
+**Scrolling.** The frame sits next to `quill.root`, not inside it. With Quill's default CSS and a fixed height, `quill.root` is what scrolls, so the overlay doesn't move or get cut off by itself. Three things make up for that:
+- `reposition()` runs on every scroll.
+- The frame gets `overflow: hidden` when the image leaves the visible text area. Besides cutting the overlay off, this keeps it from counting towards the page height, which `clip-path` would not do: the page would get longer as you scroll. While the image is fully in view the frame stays `overflow: visible`, so the badge and tooltip can stick out next to a small image. If `quill.root` has `overflow: visible`, nothing is cut.
+- `handleWheel()` passes the mouse wheel on to `quill.root`, because the overlay covers the image and would otherwise block it. It leaves the event alone when `quill.root` can't scroll any further, so the page scrolls as usual.
 
 ---
 
@@ -185,7 +194,7 @@ ImageResize.hide() → ResizeUIController.hide()
 
 ```
 ImageResize.destroy()   (does nothing if already destroyed)
-  → removes click / selection-change / text-change listeners
+  → removes mousedown / click / scroll / selection-change / text-change listeners
   → removes the no-selection class from quill.root
   → ResizeUIController.destroy()
       → hide() (removes all DOM elements)
@@ -220,7 +229,10 @@ return () => {
 | `resize-handles.test.js` | Every handle grows the image when dragged outward, also on tiny images |
 | `resize-input.test.js` | Touch, mouse buttons, releasing the mouse |
 | `resize-history.test.js` | One resize = one edit and one undo step, drags that end early (blur, destroy, touch cancel) |
-| `overlay.test.js` | Handles and cursors, overlay position, size badge, help tooltip |
+| `overlay.test.js` | Handles and cursors, overlay position, hidden from screen readers |
+| `overlay-labels.test.js` | Size badge, help tooltip |
+| `overlay-resize.test.js` | Fitting the frame when the text area changes size |
+| `overlay-scroll.test.js` | The overlay following the image on scroll, being cut off at the edges, the mouse wheel |
 | `options.test.js` | Turning features off, custom class and `positions`, `undefined` options |
 | `options-styles.test.js` | Merging style options with the defaults, the default outline |
 | `read-only.test.js` | No resizing when the editor is disabled |

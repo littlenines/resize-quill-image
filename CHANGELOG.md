@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 ### Fixed
+- The handles and border now stay on the image when you scroll an editor with a fixed height, and are cut off at the edge of the text area. The `min-height` / `max-height` / `overflow` CSS from the README is no longer needed for this, but still works
+- The mouse wheel now scrolls a fixed-height editor when the pointer is over the selected image
+- The selected image is no longer tinted blue in Firefox
+- Screen readers no longer read out the size badge and help icon as stray text after the editor's content
 - Dragging a handle no longer distorts the image. Rounding errors used to add up on every mouse move, so slow drags stretched or squashed it
 - Shrinking an image to the minimum size and dragging it back out no longer turns it into a square. Proportional resizing now stops when either side reaches its minimum
 - Dragging any handle away from the image now makes it bigger. The left handles used to shrink it, and so did the top handles when dragged up

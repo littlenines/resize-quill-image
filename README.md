@@ -153,7 +153,7 @@ imageResize: {
 | Option             | Type      | Default           | Description |
 |--------------------|-----------|-------------------|-------------|
 | `helpIcon`         | `boolean` | `true`            | Shows a `?` icon on the image overlay. Describes keyboard shortcuts:<br>• `Shift` → vertical<br>• `Alt` → horizontal<br>• `Ctrl` → custom/free resize <br> ![](https://github.com/littlenines/resize-quill-image/blob/ec361ecea1d93ca7b343f367e4d0956a5dc56432/images/controls.png) |
-| `displaySize`      | `boolean` | `true`            | Displays current image width and height as a badge while resizing. <br> ![](https://github.com/littlenines/resize-quill-image/blob/ec361ecea1d93ca7b343f367e4d0956a5dc56432/images/badge.png) |
+| `displaySize`      | `boolean` | `true`            | Displays the current image width and height as a badge while an image is selected. <br> ![](https://github.com/littlenines/resize-quill-image/blob/ec361ecea1d93ca7b343f367e4d0956a5dc56432/images/badge.png) |
 | `styleSelection`   | `boolean` | `true`            | Disables the blue selection overlay. To keep default behavior: `imageResize: { styleSelection: false }` <br> ![](images/style-selection.png) |
 | `minWidth`         | `number`  | `16`              | Minimum image width in pixels. |
 | `minHeight`        | `number`  | `16`              | Minimum image height in pixels. |
@@ -167,7 +167,7 @@ You can customize three visual elements. All style options accept a plain object
 |---------------------|------------|
 | `overlayStyles`     | The dashed border that appears around the selected image. |
 | `handleStyles`      | The corner resize handles. |
-| `displaySizeStyles` | The width × height badge shown while resizing. |
+| `displaySizeStyles` | The width × height badge shown on the selected image. If you set a dark `backgroundColor`, set `color` too, because the text is dark by default. |
 
 **Example:**
 
@@ -265,7 +265,7 @@ container.innerHTML = '';
 
 This will:
 
-- Remove all event listeners (`click`, `selection-change`, `text-change`)
+- Remove all event listeners and observers
 - Remove any visible resize overlays or handles
 - Clean up drag and tooltip controllers
 - Reset internal references for garbage collection
@@ -298,6 +298,8 @@ This helps ensure your editor stays clean and efficient across mounts.
 
 ### <ins>Problem: Resize overlay goes outside the editor</ins>
 
+**This only affects version 1.0.17 and older.** Newer versions work with a fixed height. The CSS below is still useful on touch screens, where it lets people scroll by swiping on the selected image.
+
 If your `.ql-container` has a fixed height like this:
 
 ```css
@@ -306,7 +308,7 @@ If your `.ql-container` has a fixed height like this:
 }
 ```
 
-Then the resize overlay may appear cut off or outside the bounds of the editor when the image goes beyond the height.
+Then the resize overlay may stay behind when you scroll, or appear outside the bounds of the editor.
 
 **Solution:**
 
